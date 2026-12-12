@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Clientes - Soporte Técnico</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+    <div class="container">
+        <a class="navbar-brand" href="/">Sistema Soporte TI</a>
+        <div class="navbar-nav">
+            <a class="nav-link" href="/dashboard">Dashboard</a>
+            <a class="nav-link" href="/solicitudes">Solicitudes</a>
+            <a class="nav-link active" href="/clientes">Clientes</a>
+            <a class="nav-link" href="/tecnicos">Técnicos</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <div th:if="${exito}" class="alert alert-success" th:text="${exito}"></div>
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header fw-bold" th:text="${clienteForm.id != null ? 'Editar Cliente' : 'Registrar Cliente'}">Cliente</div>
+                <div class="card-body">
+                    <form th:action="@{/clientes/guardar}" th:object="${clienteForm}" method="post">
+                        <input type="hidden" th:field="*{id}">
+                        <div class="mb-2">
+                            <label class="form-label">Nombre / Razón Social</label>
+                            <input type="text" class="form-control" th:field="*{nombre}" required>
+                            <small class="text-danger" th:errors="*{nombre}"></small>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Documento (DNI/RUC único)</label>
+                            <input type="text" class="form-control" th:field="*{documento}" required>
+                            <small class="text-danger" th:errors="*{documento}"></small>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Correo</label>
+                            <input type="email" class="form-control" th:field="*{correo}" required>
+                            <small class="text-danger" th:errors="*{correo}"></small>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Tipo</label>
+                            <select class="form-select" th:field="*{tipo}">
+                                <option th:each="t : ${tiposCliente}" th:value="${t}" th:text="${t}"></option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Guardar</button>
+                        <a th:if="${clienteForm.id != null}" href="/clientes" class="btn btn-secondary w-100 mt-1">Cancelar</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header fw-bold">Listado de Clientes</div>
+                <div class="card-body table-responsive">
+                    <table class="table table-striped align-middle">
+                        <thead><tr><th>ID</th><th>Nombre</th><th>Documento</th><th>Correo</th><th>Tipo</th><th>Acciones</th></tr></thead>
+                        <tbody>
+                        <tr th:each="c : ${clientes}">
+                            <td th:text="${c.id}">1</td>
+                            <td th:text="${c.nombre}">Nombre</td>
+                            <td th:text="${c.documento}">Doc</td>
+                            <td th:text="${c.correo}">Correo</td>
+                            <td><span class="badge" th:classappend="${c.tipo.name() == 'CORPORATIVO' ? 'bg-info text-dark' : 'bg-secondary'}" th:text="${c.tipo}">TIPO</span></td>
+                            <td>
+                                <a th:href="@{/clientes(editarId=${c.id})}" class="btn btn-sm btn-warning">Editar</a>
+                                <form th:action="@{/clientes/eliminar/{id}(id=${c.id})}" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('¿Eliminar cliente?')">Eliminar</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

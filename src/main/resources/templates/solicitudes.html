@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Solicitudes - Soporte Técnico</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+    <div class="container">
+        <a class="navbar-brand" href="/">Sistema Soporte TI</a>
+        <div class="navbar-nav">
+            <a class="nav-link" href="/dashboard">Dashboard</a>
+            <a class="nav-link active" href="/solicitudes">Solicitudes</a>
+            <a class="nav-link" href="/clientes">Clientes</a>
+            <a class="nav-link" href="/tecnicos">Técnicos</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <div th:if="${exito}" class="alert alert-success" th:text="${exito}"></div>
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+    <!-- Registro de nueva solicitud -->
+    <div class="card mb-4">
+        <div class="card-header fw-bold">Nueva Solicitud de Atención (Cálculo Automático en Servidor)</div>
+        <div class="card-body">
+            <form th:action="@{/solicitudes/registrar}" th:object="${solicitudForm}" method="post" class="row g-2 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label">Cliente</label>
+                    <select class="form-select" th:field="*{clienteId}" required>
+                        <option value="">-- Seleccione --</option>
+                        <option th:each="c : ${clientes}" th:value="${c.id}" th:text="${c.nombre + ' (' + c.tipo + ')'}"></option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Tipo</label>
+                    <select class="form-select" th:field="*{tipo}">
+                        <option th:each="t : ${tiposServicio}" th:value="${t}" th:text="${t}"></option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Equipos (1-10)</label>
+                    <input type="number" min="1" max="10" class="form-control" th:field="*{equipos}" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Prioridad</label>
+                    <select class="form-select" th:field="*{prioridad}">
+                        <option th:each="p : ${prioridades}" th:value="${p}" th:text="${p}"></option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">Registrar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Filtros combinables -->
+    <div class="card mb-3">
+        <div class="card-header fw-bold">Filtros Combinables</div>
+        <div class="card-body">
+            <form method="get" action="/solicitudes" class="row g-2 align-items-end">
+                <div class="col-md-2">
+                    <label class="form-label">Estado</label>
+                    <select name="estado" class="form-select form-select-sm">
+                        <option value="">Todos</option>
+                        <option th:each="e : ${estados}" th:value="${e}" th:text="${e}" th:selected="${e == fEstado}"></option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Prioridad</label>
+                    <select name="prioridad" class="form-select form-select-sm">
+                        <option value="">Todas</option>
+                        <option th:each="p : ${prioridades}" th:value="${p}" th:text="${p}" th:selected="${p == fPrioridad}"></option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Técnico</label>
+                    <select name="tecnicoId" class="form-select form-select-sm">
+                        <option value="">Todos</option>
+                        <option th:each="t : ${tecnicos}" th:value="${t.id}" th:text="${t.nombre}" th:selected="${t.id == fTecnicoId}"></option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Cliente</label>
+                    <select name="clienteId" class="form-select form-select-sm">
+                        <option value="">Todos</option>
+                        <option th:each="c : ${clientes}" th:value="${c.id}" th:text="${c.nombre}" th:selected="${c.id == fClienteId}"></option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Desde</label>
+                    <input type="date" name="fechaDesde" class="form-control form-control-sm" th:value="${fFechaDesde}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Hasta</label>
+                    <input type="date" name="fechaHasta" class="form-control form-control-sm" th:value="${fFechaHasta}">
+                </div>
+                <div class="col-12 text-end mt-2">
+                    <a href="/solicitudes" class="btn btn-sm btn-outline-secondary">Limpiar</a>
+                    <button type="submit" class="btn btn-sm btn-dark">Filtrar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Tabla paginada -->
+    <div class="card">
+        <div class="card-header d-flex justify-content-between">
+            <span class="fw-bold">Solicitudes (Orden: Fecha Descendente)</span>
+            <span th:text="'Total encontradas: ' + ${pagina.totalElements}"></span>
+        </div>
+        <div class="card-body table-responsive">
+            <table class="table table-hover table-sm align-middle">
+                <thead>
+                <tr>
+                    <th>Código</th><th>Cliente</th><th>Tipo/Eq.</th><th>Prioridad</th>
+                    <th>Costo</th><th>Técnico</th><th>Estado</th><th>Fecha</th><th>Acciones</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="s : ${pagina.content}">
+                    <td class="fw-bold" th:text="${s.codigo}">SOL</td>
+                    <td th:text="${s.cliente.nombre}">Cliente</td>
+                    <td th:text="${s.tipo + ' (' + s.equipos + ')'}">TIPO</td>
+                    <td th:text="${s.prioridad}">PRIO</td>
+                    <td th:text="'S/ ' + ${s.costoTotal}">0.00</td>
+                    <td th:text="${s.tecnico != null ? s.tecnico.nombre : 'Sin asignar'}">Tec</td>
+                    <td><span class="badge bg-primary" th:text="${s.estado}">ESTADO</span></td>
+                    <td th:text="${#temporals.format(s.fechaRegistro, 'dd/MM/yyyy HH:mm')}">Fecha</td>
+                    <td>
+                        <a th:href="@{/solicitudes/{id}(id=${s.id})}" class="btn btn-sm btn-outline-primary">Gestionar</a>
+                        <form th:if="${!s.esTerminal()}" th:action="@{/solicitudes/{id}/eliminar(id=${s.id})}" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('¿Eliminar solicitud?')">X</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+
+            <!-- Paginación -->
+            <nav th:if="${pagina.totalPages > 1}">
+                <ul class="pagination pagination-sm justify-content-center mb-0">
+                    <li class="page-item" th:each="i : ${#numbers.sequence(0, pagina.totalPages - 1)}"
+                        th:classappend="${i == pagina.number ? 'active' : ''}">
+                        <a class="page-link"
+                           th:href="@{/solicitudes(page=${i}, estado=${fEstado}, prioridad=${fPrioridad}, tecnicoId=${fTecnicoId}, clienteId=${fClienteId}, fechaDesde=${fFechaDesde}, fechaHasta=${fFechaHasta})}"
+                           th:text="${i + 1}">1</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+</div>
+</body>
+</html>
